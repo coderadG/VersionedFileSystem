@@ -9,16 +9,16 @@ An in-memory file system with Git-like version history, written in C++ on top of
 
 The program reads commands from standard input, one per line, and keeps all state in memory. Each file's history is a tree of versions. Editing a version that has been snapshotted creates a new child version. Editing a version that has not been snapshotted changes it in place. Rolling back to an older version and then editing it starts a new branch, so the history behaves like a commit tree rather than a linear undo stack.
 
-The core data structures are written from scratch. They are two separate-chaining hash maps (one keyed by version ID, one by filename) and a binary max-heap, so the only STL containers used are `vector` and `string`.
+The core data structures are written from scratch. They are two separate-chaining hash maps (one keyed by version ID, one by filename) and a binary max-heap. The only STL containers used are `vector` and `string`; heap entries are stored as `pair<string, long long>`.
 
 ## Features
 
-- Create files, read the active version, append to it (`INSERT`) or replace it (`UPDATE`).
+- Create files, read the active version, append to it (`INSERT`) or replace it (`UPDATE`). Creating a file that already exists prints `File already exists!`.
 - Snapshot the active version with a message, which freezes it so the next edit creates a new version.
 - Roll back to the parent version, or jump directly to any version by ID.
 - Print a file's snapshot history from the root to the active version.
 - List the N most recently modified files, and the N files with the largest version trees.
-- Report clear errors for unknown files, invalid version IDs and unknown commands.
+- Report clear errors for unknown files, duplicate creates, invalid version IDs and unknown commands.
 
 ## How it works
 
@@ -77,8 +77,8 @@ With F files and V versions in one file:
 | `SNAPSHOT <file> <message>` | Mark the active version as a snapshot with a message. |
 | `ROLLBACK <file> [id]` | Make version `id` active, or the parent version if no ID is given. |
 | `HISTORY <file>` | List snapshots on the path from the root to the active version: ID, timestamp, message. |
-| `RECENT_FILES <n>` | List the `n` most recently modified files, with Unix timestamps. |
-| `BIGGEST_TREES <n>` | List the `n` files with the most versions. |
+| `RECENT_FILES <n>` | List the `n` most recently modified files as `name (last modified: <unix timestamp>)`. |
+| `BIGGEST_TREES <n>` | List the `n` files with the most versions as `name (k versions)`. |
 | `EXIT` | Quit. |
 
 Text arguments are the rest of the line after the filename, with one leading space removed.
@@ -137,7 +137,7 @@ Invalid version ID!
 File not found!
 ```
 
-`HISTORY` prints the timestamp with `ctime()`, which ends in a newline, so each entry's message appears on the following line.
+`HISTORY` prints the timestamp with `ctime()`, which ends in a newline, so each entry's message appears on the following line. `RECENT_FILES` prints Unix timestamps, for example `notes.txt (last modified: 1798024680)`.
 
 ## Limitations
 
